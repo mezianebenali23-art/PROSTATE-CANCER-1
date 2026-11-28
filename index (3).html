@@ -1,0 +1,132 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>PCa 2026 – Cancer de la prostate</title><link rel="manifest" href="manifest.webmanifest"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0f4c5c"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--ink:#12313b;--bg:#f2f6f5;--card:#fff;--tl:#0f4c5c;--ln:#cfdad8;--low:#2e7d4f;--mid:#b7791f;--high:#b23a2e;--adv:#6d2e66;--mut:#5b7078}
+@media(prefers-color-scheme:dark){:root{--ink:#e4eeee;--bg:#0e1b20;--card:#16282e;--ln:#2c444b;--mut:#9fb4ba;--tl:#5fb4c4}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:#0f4c5c;color:#fff;padding:12px 16px}header h1{margin:0;font:600 1.15rem Georgia,serif}header small{opacity:.8}
+nav{display:flex;position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--ln);z-index:2}
+nav button{flex:1;padding:12px;border:0;background:none;color:var(--mut);font:600 .95rem inherit;border-bottom:3px solid transparent}
+nav button.on{color:var(--tl);border-color:var(--tl)}
+main{max-width:860px;margin:auto;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:3px}
+input,select,textarea,.btn{font:inherit;padding:9px;border:1px solid var(--ln);border-radius:6px;background:var(--card);color:var(--ink)}
+.btn{background:var(--tl);color:#fff;border:0;font-weight:600;cursor:pointer}.btn.s{background:var(--card);color:var(--tl);border:1px solid var(--tl)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.badge{display:inline-block;padding:4px 12px;border-radius:99px;color:#fff;font-weight:700}
+.low{--c:var(--low)}.mid{--c:var(--mid)}.high{--c:var(--high)}.adv{--c:var(--adv)}.m1{--c:var(--high)}.neu{--c:var(--tl)}
+.badge{background:var(--c)}
+section{background:var(--card);border-left:5px solid var(--c,var(--tl));border-radius:6px;padding:4px 14px 8px;margin:12px 0}
+h3{margin:.6em 0 .2em;font-size:1rem}ul{margin:.3em 0;padding-left:1.2em}li{margin:.3em 0}
+.warn{background:#fff4d6;color:#5a4300;padding:10px;border-radius:6px}.fine{font-size:.78rem;color:var(--mut)}
+.pt{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:6px;padding:10px;margin:8px 0;gap:8px}
+#rep h2{margin:.2em 0}.hd{display:none}
+@media print{header,nav,.row,#dossier,#pts{display:none!important}#resultat{display:block!important}.hd{display:block}body{background:#fff;color:#000}section{break-inside:avoid;border:1px solid #999;border-left:5px solid #333}}
+</style></head><body>
+<header><h1>Cancer de la prostate – 2026</h1><small>Stadification · décision · dossier · PDF</small></header>
+<nav><button data-t="dossier" class="on">Dossier</button><button data-t="resultat">Résultat</button><button data-t="pts">Patients</button></nav>
+<main>
+<div id="dossier"><div class="grid" id="form"></div>
+<label style="margin-top:10px">Notes<textarea id="notes" class="f" rows="3"></textarea></label>
+<div class="row"><button class="btn" onclick="go('resultat')">Calculer</button><button class="btn s" onclick="save()">Enregistrer le patient</button><button class="btn s" onclick="reset()">Nouveau</button></div></div>
+<div id="resultat" hidden><div class="hd"><h2>Compte rendu – Cancer de la prostate</h2><div id="idp"></div><p class="fine">Cabinet d’Urologie La Concorde, Bir Mourad Raïs – Dr Benali Meziane</p></div><div id="out"></div>
+<div class="row"><button class="btn" onclick="print()">Imprimer / PDF</button><button class="btn s" onclick="save()">Enregistrer</button></div>
+<p class="fine">Réf. : EAU–EANM–ESTRO–ESUR–ISUP–SIOG Guidelines on Prostate Cancer, mise à jour 2026. Aide à la décision, ne remplace ni le jugement clinique ni la RCP. Vérifier doses, AMM et disponibilité locale.</p></div>
+<div id="pts" hidden><div class="row"><button class="btn s" onclick="exp()">Exporter (JSON)</button></div><div id="list"></div><p class="fine">Les dossiers restent sur cet appareil (stockage local). Exportez régulièrement.</p></div>
+</main>
+<script>
+const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],v=i=>q('#'+i).value;
+const Y=['|—','1|Oui','0|Non'],G=['|—','1|ISUP 1 (3+3)','2|ISUP 2 (3+4)','3|ISUP 3 (4+3)','4|ISUP 4','5|ISUP 5'];
+const FLD=[
+['nom','Nom / dossier','t'],['age','Âge','n'],['fit','Condition',['1|Apte (esp. >10 ans, ECOG 0-1)','0|Fragile / esp. <10 ans']],
+['sit','Situation',['init|Diagnostic initial (non métastatique)','m1|M1 hormonosensible','bcr|Récidive biochimique','crpc|Résistant à la castration']],
+['psa','PSA (ng/mL)','n','init'],['vol','Volume prostate (cc)','n','init'],['isup','Grade ISUP (biopsie)',G,'init'],
+['cores','Carottes + / total','t','init'],['t','cT',['|—','T1c','T2a','T2b','T2c','T3a','T3b','T4'],'init'],['n','cN',['N0','N1','Nx'],'init'],
+['irm','IRM (PI-RADS max)',['|Non faite','3','4','5'],'init'],
+['psma','TEP-PSMA disponible',['1|Oui','0|Non'],'init m1 bcr crpc'],
+['vm','Volume métastatique',['h|Élevé (≥4 os dont ≥1 hors rachis/bassin, ou viscérales)','f|Faible'],'m1'],
+['dn','Présentation',['s|Synchrone (de novo)','m|Métachrone'],'m1'],
+['doc','Docétaxel possible',['1|Oui','0|Non'],'m1'],
+['hrr','Mutation HRR/BRCA',['|Inconnue','1|Oui','0|Non'],'m1 crpc'],
+['trt','Traitement initial',['rp|Prostatectomie','rt|Radiothérapie'],'bcr'],
+['gi','ISUP initial',G,'bcr'],
+['p1','PSA 1','n','bcr crpc'],['d1','Date PSA 1','d','bcr crpc'],['p2','PSA 2','n','bcr crpc'],['d2','Date PSA 2','d','bcr crpc'],
+['mc','Métastases',['0|Non (nmCRPC)','1|Oui (mCRPC)'],'crpc'],
+['ap','ARPI déjà reçu',Y.slice(1),'crpc'],['dp','Docétaxel déjà reçu',Y.slice(1),'crpc'],
+['pp','TEP-PSMA positive (captation)',Y,'crpc'],['vi','Métastases viscérales',Y.slice(1),'crpc']];
+function mk([id,l,t,s]){let h=Array.isArray(t)?`<select id="${id}" class="f">${t.map(o=>{const[a,b]=o.split('|');return`<option value="${a}">${b||a}</option>`}).join('')}</select>`:`<input id="${id}" class="f" type="${t==='n'?'number':t==='d'?'date':'text'}" ${t==='n'?'step="any" inputmode="decimal"':''}>`;return`<label ${s?`data-s="${s}"`:''}>${l}${h}</label>`}
+q('#form').innerHTML=FLD.map(mk).join('');
+const ids=qa('.f').map(e=>e.id);
+function vis(){qa('[data-s]').forEach(e=>e.hidden=!e.dataset.s.split(' ').includes(v('sit')))}
+q('#sit').onchange=vis;vis();
+function go(t){['dossier','resultat','pts'].forEach(x=>q('#'+x).hidden=x!==t);qa('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));if(t==='resultat')show();if(t==='pts')plist();scrollTo(0,0)}
+qa('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+const li=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+const sec=(t,a,c)=>`<section class="${c||'neu'}"><h3>${t}</h3>${li(a)}</section>`;
+const warn=t=>`<p class="warn">${t}</p>`;
+function risk(){const psa=+v('psa'),i=+v('isup'),t=v('t'),n=v('n');if(!psa||!i||!t)return null;
+if(n==='N1'||/T[34]/.test(t))return{id:'adv',k:'Localement avancé',c:'adv'};
+if(psa>20||i>=4||t==='T2c')return{id:'high',k:'Haut risque (localisé)',c:'high'};
+if(psa>=10||i>=2||t==='T2b')return(i===1||(i===2&&psa<10&&t!=='T2b'))?{id:'ifav',k:'Risque intermédiaire favorable',c:'mid'}:{id:'iunf',k:'Risque intermédiaire défavorable',c:'mid'};
+return{id:'low',k:'Faible risque',c:'low'}}
+function dt(){const a=+v('p1'),b=+v('p2'),m=(new Date(v('d2'))-new Date(v('d1')))/2629800000;return a>0&&b>a&&m>0?Math.LN2*m/Math.log(b/a):null}
+function res(){const s=v('sit'),fit=v('fit')==='1',ps=v('psma')==='1';let h='';
+const alt='Si TEP-PSMA indisponible : scintigraphie osseuse + TDM thoraco-abdomino-pelvien (± IRM pelvienne)';
+if(s==='init'){const R=risk();if(!R)return warn('Renseignez PSA, ISUP et cT.');
+const psad=+v('vol')?(+v('psa')/+v('vol')).toFixed(2):null;
+h+=`<section class="${R.c}"><h3>Stadification</h3><p>cT${v('t').slice(1)} ${v('n')} · PSA ${v('psa')} · ISUP ${v('isup')}${v('cores')?' · '+v('cores')+' carottes':''}${psad?' · densité PSA '+psad:''}</p><span class="badge">${R.k}</span></section>`;
+const S={low:['Pas d’imagerie d’extension systématique','IRM prostatique si non faite (biopsie de confirmation ciblée)'],ifav:['Pas d’imagerie d’extension systématique ; IRM + biopsies ciblées'],iunf:[(ps?'TEP-PSMA/TDM à envisager (recommandée si ISUP ≥3)':alt),'Risque N+ (Briganti/MSKCC) : curage étendu si ≥5 %'],high:[(ps?'TEP-PSMA/TDM recommandée':alt),'IRM prostate : extension locale (ECE, vésicules séminales)']};S.adv=S.high;
+h+=sec('Bilan d’extension',[...S[R.id],'TEP-PSMA positive M1 → reclasser en M1 (voir situation M1)']);
+const O={low:fit?['<b>Surveillance active</b> (1er choix) : PSA /6 mois, TR /12 mois, IRM + biopsie de re-confirmation à 12–18 mois','Si préférence ou critères d’inclusion non remplis : PTR ou RT (± curiethérapie LDR)']:['Surveillance simple (watchful waiting), traitement symptomatique'],
+ifav:fit?['Surveillance active possible : ISUP 1 ou ISUP 2 faible volume (PSA <10, ≤cT2a), sélection IRM + biopsies ciblées','PTR ± curage si risque N+ ≥5 %, ou RT externe sans ADT','Curiethérapie LDR : prostate <50 cc, symptômes urinaires bas']:['Watchful waiting ou RT externe hypofractionnée selon comorbidités'],
+iunf:fit?['<b>PTR + curage étendu</b> si risque N+ ≥5 %','<b>RT externe hypofractionnée</b> (60 Gy/20 f ou 70 Gy/28 f) + <b>ADT 4–6 mois</b> (± boost curiethérapie)','Surveillance active non recommandée (sauf ISUP 2 sélectionné)']:['RT externe ± ADT courte, ou watchful waiting selon comorbidités'],
+high:fit?['<b>PTR + curage étendu</b> (multimodal) <b>ou RT externe + ADT 2–3 ans</b> (± boost curiethérapie)','Intensification (abiratérone avec ADT+RT) à discuter en RCP si critères STAMPEDE (≥2 : cT3-4, ISUP 4-5, PSA ≥40, N+)']:['RT externe + ADT ou ADT seule / watchful waiting selon espérance de vie'],
+adv:v('n')==='N1'?(fit?['<b>ADT + RT pelvienne</b> + boost prostatique, ± abiratérone (ADT prolongée ≥2–3 ans)','PTR + curage étendu en sélection (pN1 → RT/ADT selon PSA post-op)']:['ADT ± RT selon état général']):(fit?['<b>RT externe + ADT 2–3 ans</b> (standard)','PTR + curage étendu en sélection, dans un projet multimodal (RT adjuvante/rattrapage ± ADT)']:['ADT ± RT selon état général'])};
+h+=sec('Options thérapeutiques',O[R.id],R.c);
+h+=sec('Points d’attention',['Après PTR : pT3 / marges + / pN1 → surveillance PSA + RT de rattrapage précoce (PSA <0,5), RT adjuvante surtout si pN1 ou facteurs péjoratifs','Sous ADT : bilan métabolique, calcium/vit. D, ostéodensitométrie, risque CV','Test germinal/somatique HRR si M1, haut risque ou antécédents familiaux','Discussion patient : effets sur continence, érection, digestif ; décision en RCP']);
+}else if(s==='m1'){const hv=v('vm')==='h',dn=v('dn')==='s',d=v('doc')==='1';
+h+=`<section class="m1"><h3>Stadification</h3><span class="badge">M1 hormonosensible – ${hv?'volume élevé':'volume faible'} – ${dn?'synchrone':'métachrone'}</span></section>`;
+h+=sec('Bilan',[ps?'TEP-PSMA/TDM pour extension précise (aide à l’oligométastase)':alt,'Testostérone, PSA basal, bilan hépatique/rénal, NFS, calcémie','Test HRR/BRCA (germinal ± somatique)']);
+const o=['<b>ADT + ARPI</b> (abiratérone/prednisone, enzalutamide ou apalutamide) = base commune'];
+if(fit&&d)o.push('<b>Triplet</b> : ADT + docétaxel (75 mg/m² ×6) + ARPI (darolutamide ou abiratérone) — surtout volume élevé/synchrone');
+else if(d)o.push('ADT + docétaxel si ARPI inaccessible');
+if(!hv&&dn)o.push('Ajouter <b>RT de la prostate</b> (55 Gy/20 f) : bénéfice démontré en faible volume synchrone');
+if(!hv)o.push('Oligométastatique : traitement ciblé des métastases à discuter');
+if(v('hrr')==='1')o.push('HRR/BRCA muté : ADT + abiratérone + niraparib (AMPLITUDE) à envisager selon accès');
+o.push('PTEN déficient (IHC) : ADT + abiratérone + capivasertib (CAPItello-281) – selon accès');
+o.push('<b>Ressources limitées</b> : orchidectomie bilatérale sous-capsulaire ou LHRH ; abiratérone générique ; docétaxel si apte');
+h+=sec('Options thérapeutiques (EAU 2026, §6.6.8)',o,'m1');
+h+=sec('Suivi',['PSA + testostérone à 3 mois (PSA <0,2 ng/mL = meilleur pronostic), puis /3–6 mois','Protection osseuse (acide zolédronique/dénosumab) si risque fracturaire ; imagerie si progression']);
+}else if(s==='bcr'){const x=dt(),rp=v('trt')==='rp',hi=(x!==null&&x<=12)||+v('gi')>=4||(x===null&&+v('gi')>=4);
+if(x===null&&!(+v('gi')))return warn('Renseignez ISUP initial et 2 PSA datés (pour le temps de doublement).');
+h+=`<section class="${hi?'high':'low'}"><h3>Stadification</h3><p>${rp?'Après PTR : PSA ≥0,2 ng/mL confirmé':'Après RT : PSA nadir + 2 ng/mL (Phoenix)'}${x!==null?' · TDPSA '+x.toFixed(1)+' mois':''}</p><span class="badge">Récidive biochimique ${hi?'à haut risque':'à faible risque'} (EAU)</span></section>`;
+h+=sec('Imagerie (EAU 2026, §6.4.4)',[ps?'<b>TEP-PSMA/TDM</b> si le résultat modifie la prise en charge (rendement croissant avec le PSA)':alt+' (faible rendement si PSA <0,5–1)','IRM prostatique/loge si récidive locale suspectée']);
+let o=[];
+if(rp){o=hi?['<b>RT de rattrapage précoce</b> (loge ± pelvis selon imagerie, ≥66 Gy) <b>+ ADT</b> (jusqu’à 24 mois)','Si TEP : M1 → traiter comme M1 ; oligorécidive ganglionnaire : RT ciblée ± ADT ou curage de rattrapage','Haut risque : enzalutamide ± ADT (EMBARK) à discuter']:['<b>RT de rattrapage</b> seule dès PSA ≥0,2 (idéalement <0,5)','Ou surveillance rapprochée du PSA (/3–6 mois) si TDPSA long et patient peu demandeur']}
+else{o=hi?['Récidive locale : prostatectomie de rattrapage, curiethérapie, HIFU ou cryothérapie en centre expert','Sinon ADT (continue ou intermittente) ; intensification à discuter']:['Surveillance du PSA ou traitement local de rattrapage en sélection','ADT différée si TDPSA >12 mois']}
+h+=sec('Options thérapeutiques (EAU 2026, §6.4.7)',o,hi?'high':'low');
+}else{const m=v('mc')==='1',x=dt(),o=[];
+h+=`<section class="adv"><h3>Stadification</h3><span class="badge">${m?'mCRPC':'nmCRPC'}</span>${x!==null?' TDPSA '+x.toFixed(1)+' mois':''}<p class="fine">Confirmer testostérone <50 ng/dL (<1,7 nmol/L) + progression PSA (3 valeurs) ou radiologique.</p></section>`;
+h+=sec('Bilan',[ps?'TEP-PSMA/TDM (éligibilité Lu-PSMA, carte des métastases)':alt,'Test HRR/BRCA, MSI si non fait','Biopsie si suspicion de forme neuroendocrine (EAU 2026, §6.7.9)']);
+if(!m){o=['<b>nmCRPC à haut risque (TDPSA ≤10 mois)</b> : apalutamide, darolutamide ou enzalutamide + ADT','TDPSA >10 mois : poursuivre ADT, surveillance PSA']}
+else{if(v('ap')==='0')o.push('ARPI-naïf : <b>abiratérone ou enzalutamide</b> (ou docétaxel)');
+else o.push('Déjà sous ARPI : <b>docétaxel</b> (puis cabazitaxel) ; changer d’ARPI peu efficace');
+if(v('dp')==='1')o.push('Après docétaxel : cabazitaxel ; carboplatine si agressif/neuroendocrine');
+if(v('hrr')==='1')o.push('BRCA/HRR : <b>PARPi</b> (olaparib ; niraparib + abiratérone)');
+if(v('pp')==='1'&&v('ap')==='1'&&v('vi')==='0')o.push('PSMA positif, post-ARPI ± taxane : <b>Lu-PSMA-617</b>');
+if(v('vi')==='0')o.push('Os prédominant symptomatique : radium-223');
+o.push('Protection osseuse ; soins de support et douleur ; RT palliative ciblée')}
+o.push('<b>Ressources limitées</b> : abiratérone générique, docétaxel, orchidectomie si LHRH indisponible');
+h+=sec('Options thérapeutiques (EAU 2026, §6.7.13)',o,'adv')}
+return h}
+function show(){const d=new Date().toLocaleDateString('fr-FR');q('#idp').innerHTML=`<p><b>${v('nom')||'Patient'}</b>${v('age')?', '+v('age')+' ans':''} – ${d}</p>`;q('#out').innerHTML=res()+(v('notes')?sec('Notes',[v('notes').replace(/</g,'&lt;')]):'')}
+const K='pca2026_pts',L=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]')}catch(e){return[]}};
+function save(){const a=L(),d={};ids.forEach(i=>d[i]=v(i));const j=a.findIndex(p=>p.d.nom&&p.d.nom===d.nom);const r={d,t:Date.now()};j>=0?a[j]=r:a.unshift(r);try{localStorage.setItem(K,JSON.stringify(a));alert('Enregistré')}catch(e){alert('Stockage indisponible')}}
+function plist(){const a=L();q('#list').innerHTML=a.length?a.map((p,i)=>`<div class="pt"><span><b>${(p.d.nom||'Sans nom').replace(/</g,'&lt;')}</b><br><small>${new Date(p.t).toLocaleDateString('fr-FR')} · ${p.d.sit}</small></span><span><button class="btn s" onclick="load(${i})">Ouvrir</button> <button class="btn s" onclick="del(${i})">✕</button></span></div>`).join(''):'<p>Aucun patient enregistré.</p>'}
+function load(i){const p=L()[i];ids.forEach(k=>{if(p.d[k]!==undefined)q('#'+k).value=p.d[k]});vis();go('dossier')}
+function del(i){if(!confirm('Supprimer ce dossier ?'))return;const a=L();a.splice(i,1);localStorage.setItem(K,JSON.stringify(a));plist()}
+function reset(){ids.forEach(k=>{const e=q('#'+k);e.value=e.tagName==='SELECT'?e.options[0].value:''});vis()}
+function exp(){const b=new Blob([JSON.stringify(L(),null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='pca2026-patients.json';a.click()}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
